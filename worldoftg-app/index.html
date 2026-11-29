@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="World of TG companion — the freshest posts from every listed blog, in one phone-first feed.">
+<title>World of TG</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+<div id="ageGate" class="gate" hidden>
+  <div class="gate-card">
+    <div class="gate-badge">18+</div>
+    <h1>World of TG</h1>
+    <p>This directory links to adult-oriented TG fiction, captions and art
+       sites. You must be 18 or older to continue.</p>
+    <button id="gateYes" class="gate-btn">I am 18+ — Continue</button>
+    <button id="gateNo" class="gate-btn gate-btn-alt">Exit</button>
+  </div>
+</div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">WTG</span>
+    <span class="brand-name">World of TG</span>
+  </div>
+  <button id="refreshBtn" class="refresh" title="Refresh" aria-label="Refresh">&#x21bb;</button>
+</header>
+
+<div class="searchbar">
+  <input id="searchInput" type="search" placeholder="Search blogs and posts&hellip;"
+         autocomplete="off" enterkeyhint="search">
+</div>
+
+<nav class="tabs">
+  <button id="tabFresh" class="tab active">Fresh</button>
+  <button id="tabBlogs" class="tab">Blogs</button>
+</nav>
+
+<main>
+  <section id="viewFresh" class="view"></section>
+  <section id="viewBlogs" class="view" hidden></section>
+  <p id="statusLine" class="status"></p>
+</main>
+
+<footer class="foot">
+  <p>Unofficial companion prototype. Directory data from
+     <a href="http://c.worldoftg.com/" rel="noopener">World of TG</a>;
+     posts belong to their respective blogs.</p>
+</footer>
+
+<script src="./app.js"></script>
+</body>
+</html>
