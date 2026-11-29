@@ -133,3 +133,77 @@ main { padding: 0 10px 20px; }
   color: var(--muted); font-size: 12px; line-height: 1.5;
   border-top: 1px solid var(--border); text-align: center;
 }
+
+/* ---------- sub-screens (blog / reader) ---------- */
+.backbar {
+  position: sticky; top: calc(59px + env(safe-area-inset-top)); z-index: 9;
+  padding: 8px 4px; background: rgba(0,0,0,0.92); backdrop-filter: blur(6px);
+}
+.back-btn {
+  background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+  border-radius: 10px; padding: 9px 16px; font-size: 15px; font-weight: 600;
+  cursor: pointer;
+}
+.back-btn:active { background: var(--panel); }
+
+.blog-head { padding: 6px 6px 2px; }
+.blog-name { font-size: 20px; font-weight: 700; line-height: 1.25; }
+.visit-link { display: inline-block; margin-top: 8px; font-size: 14px; font-weight: 600; }
+.blog-banner {
+  width: 100%; max-height: 230px; object-fit: cover;
+  border-radius: 12px; border: 1px solid var(--border); margin-top: 4px;
+}
+
+/* ---------- comics cover grid ---------- */
+.cover-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
+  gap: 12px; padding: 6px 2px 4px;
+}
+.cover-card { cursor: pointer; }
+.cover-card:active { opacity: 0.75; }
+.cover-img {
+  width: 100%; aspect-ratio: 3 / 4; object-fit: cover; display: block;
+  border-radius: 10px; border: 1px solid var(--border); background: var(--panel2);
+}
+.cover-placeholder {
+  width: 100%; aspect-ratio: 3 / 4; border-radius: 10px;
+  background: var(--panel2); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--accent); font-weight: 700; font-size: 26px;
+}
+.cover-title {
+  font-size: 13.5px; font-weight: 600; line-height: 1.3; margin-top: 6px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ---------- reader ---------- */
+.reader { padding: 4px 8px 10px; }
+.reader-blog { font-size: 13px; color: var(--accent2); font-weight: 600; }
+.reader-title { font-size: 22px; line-height: 1.3; margin: 6px 0 4px; }
+.reader-date { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+.reader-body { font-size: 16.5px; line-height: 1.65; overflow-wrap: break-word; }
+.reader-body img {
+  max-width: 100% !important; height: auto !important;
+  border-radius: 8px; margin: 10px auto; display: block;
+}
+.reader-body table { max-width: 100%; border-collapse: collapse; }
+.reader-body td, .reader-body th { border-color: var(--border); }
+.reader-body blockquote {
+  margin: 12px 0; padding: 4px 14px; border-left: 3px solid var(--accent);
+  color: var(--muted);
+}
+.reader-body pre {
+  white-space: pre-wrap; background: var(--panel); padding: 10px;
+  border-radius: 8px; font-size: 13px;
+}
+.note {
+  margin: 16px 0; padding: 12px 14px; border-radius: 10px;
+  background: var(--panel); border: 1px solid var(--border);
+  color: var(--muted); font-size: 14px; line-height: 1.5;
+}
+.open-original {
+  display: block; text-align: center; margin: 18px 0 6px; padding: 13px;
+  border-radius: 10px; background: var(--panel2); border: 1px solid var(--border);
+  color: var(--accent2); font-size: 15px; font-weight: 600;
+}

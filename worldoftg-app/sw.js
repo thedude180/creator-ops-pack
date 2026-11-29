@@ -1,7 +1,8 @@
 /* World of TG companion — service worker.
-   Caches the app shell only. data.json is always fetched fresh
-   (network, no-store) by the page itself and is never cached here. */
-const CACHE = "worldtg-shell-v1";
+   Caches the app shell only. data.json and content.json are always
+   fetched fresh (network, no-store) by the page itself and are
+   never cached here. */
+const CACHE = "worldtg-shell-v2";
 const SHELL = [
   "./",
   "./index.html",
@@ -28,7 +29,7 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
-  if (url.pathname.endsWith("data.json")) {
+  if (url.pathname.endsWith("data.json") || url.pathname.endsWith("content.json")) {
     // Fresh data only — go straight to the network.
     event.respondWith(fetch(event.request, { cache: "no-store" }));
     return;
