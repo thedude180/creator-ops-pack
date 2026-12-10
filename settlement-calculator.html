@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lease-Operator True-Cost &amp; Settlement Check Calculator — Free, Private, Offline</title>
+<meta name="description" content="Free lease-operator calculator: your real weekly nut, true cost per mile, break-even miles, escrow cap tracker, and a line-by-line settlement check against your lease. Runs in your browser — nothing you type leaves your phone.">
+<style>
+:root{--bg:#101418;--card:#1a2129;--line:#2c3742;--ink:#eef2f5;--mut:#9fb0bd;--acc:#ffb020;--good:#39d98a;--bad:#ff6b5e;--warn:#ffd166}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:880px;margin:0 auto;padding:20px 16px 64px}
+h1{font-size:30px;line-height:1.15;margin:10px 0 6px}h2{font-size:21px;margin:0 0 4px}h3{font-size:16px;margin:18px 0 6px;color:var(--acc)}
+.lead{color:var(--mut);font-size:17px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:18px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px 16px}
+label{display:block;font-size:13.5px;color:var(--mut);margin-top:8px}
+input,select{width:100%;padding:10px;margin-top:3px;border:1px solid var(--line);border-radius:8px;background:#0d1116;color:var(--ink);font-size:16px}
+.out{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:14px}
+.stat{background:#0d1116;border:1px solid var(--line);border-radius:10px;padding:12px}.stat b{display:block;font-size:22px}.stat span{font-size:12.5px;color:var(--mut)}
+.big b{color:var(--acc);font-size:27px}.good{color:var(--good)!important}.bad{color:var(--bad)!important}.warn{color:var(--warn)!important}
+.note{font-size:13.5px;color:var(--mut)}.flag{border-left:4px solid var(--warn);padding:8px 12px;background:#0d1116;margin:8px 0;font-size:14.5px}
+.flag.ok{border-color:var(--good)}.flag.err{border-color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:6px 4px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+td input,td select{padding:7px;font-size:14px}th{color:var(--mut);font-size:12px}
+button,.btn{display:inline-block;background:var(--acc);color:#171200;border:0;border-radius:9px;padding:12px 18px;font-weight:700;font-size:16px;cursor:pointer;text-decoration:none;margin:6px 6px 6px 0}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:600}
+.pill{display:inline-block;border:1px solid var(--acc);color:var(--acc);border-radius:99px;padding:2px 10px;font-size:12.5px;font-weight:700}
+footer{color:var(--mut);font-size:13px;margin-top:28px}details{margin-top:10px}summary{cursor:pointer;color:var(--acc)}
+@media print{body{background:#fff;color:#000}.card,.stat{border-color:#bbb;background:#fff}button,.btn,.noprint{display:none}input{background:#fff;color:#000}}
+</style>
+</head>
+<body><main>
+<span class="pill">FREE · NO SIGN-UP · NOTHING LEAVES YOUR PHONE</span>
+<h1>What did that settlement <em>actually</em> pay you?</h1>
+<p class="lead">Your real weekly nut, your true cost per mile, the miles you must run just to break even, whether your escrow is over its cap, and a line-by-line check of this week's settlement against your signed lease. Built by a working lease-operator who runs his own settlements through this math. Every number stays in your browser — no account, no tracking, works offline once loaded (save the page to your phone).</p>
+<p class="note"><strong>Read this first:</strong> this is arithmetic and record-organization, not legal, tax, or accounting advice, and it doesn't tell you whether any deduction is lawful. Your signed lease and the law govern. A flag here means "ask about this line in writing," not "you were robbed" — a clean week is a normal, good outcome. For advice, talk to a CPA, a qualified transportation attorney, or OOIDA.</p>
+
+<section class="card" id="cost">
+<h2>1 · Your weekly nut &amp; true cost per mile</h2>
+<p class="note">Pre-filled with a clearly-labelled <strong>example</strong> so you can see it work — replace every number with yours. Monthly bill? Multiply by 12, divide by 52. Fixed costs are charged 52 weeks a year whether you run or sit, so weeks off raise the nut every working week has to carry. That part is in the math.</p>
+<h3>Fixed costs — due every week, running or not ($/week)</h3>
+<div class="grid">
+<label>Truck payment / lease payment<input id="f_truck" type="number" step="any" value="650"></label>
+<label>Insurance (bobtail, physical damage, occ/acc…)<input id="f_ins" type="number" step="any" value="180"></label>
+<label>Trailer rent<input id="f_trailer" type="number" step="any" value="0"></label>
+<label>Plates, permits, IFTA, 2290 (weekly share)<input id="f_permits" type="number" step="any" value="60"></label>
+<label>ELD / Qualcomm / phone / software<input id="f_eld" type="number" step="any" value="35"></label>
+<label>Everything else fixed (admin, accounting, fees)<input id="f_other" type="number" step="any" value="40"></label>
+<label>Weeks you actually work per year<input id="weeks" type="number" step="any" value="48"></label>
+</div>
+<h3>Running costs — only when the wheels turn</h3>
+<div class="grid">
+<label>Diesel you actually pay ($/gallon, after discount)<input id="fuel_price" type="number" step="any" value="3.80"></label>
+<label>Your real MPG (all miles ÷ gallons)<input id="mpg" type="number" step="any" value="6.8"></label>
+<label>Maintenance reserve ($/mile — your money set aside)<input id="v_maint" type="number" step="any" value="0.18"></label>
+<label>Tires ($/mile)<input id="v_tires" type="number" step="any" value="0.05"></label>
+<label>DEF + oil + other per-mile ($/mile)<input id="v_other" type="number" step="any" value="0.04"></label>
+<label>Tolls &amp; scales not reimbursed ($/week)<input id="tolls" type="number" step="any" value="40"></label>
+</div>
+<p class="note">Escrow deposits are deliberately <strong>not</strong> in true cost: escrow is your money being held, not a cost — counting both the escrow deposit <em>and</em> a maintenance reserve double-counts the same tire. Escrow gets its own tracker below. If your maintenance escrow <em>is</em> your reserve, put that per-mile rate in "maintenance reserve" and don't add it twice.</p>
+<h3>The week you're judging</h3>
+<div class="grid">
+<label>Gross revenue for the week ($ — linehaul + fuel surcharge + accessorials, before deductions)<input id="gross" type="number" step="any" value="4600"></label>
+<label>ALL miles that week (loaded + empty + out-of-route)<input id="miles" type="number" step="any" value="2400"></label>
+<label>Pay yourself: target driver pay ($/working week)<input id="driver" type="number" step="any" value="1400"></label>
+<label>Company-driver pay you'd compare against ($/mile, optional)<input id="company_cpm" type="number" step="any" value="0.62"></label>
+</div>
+<div class="out" id="cost_out"></div>
+<div id="cost_flags"></div>
+<details><summary>Same rate, different miles — why a short week hurts twice</summary><div id="sensitivity"></div>
+<p class="note">Holds your revenue per mile and costs constant. Real weeks vary — this shows the shape of fixed costs, not a promise.</p></details>
+</section>
+
+<section class="card" id="escrow">
+<h2>2 · Escrow cap tracker</h2>
+<p class="note">Federal leasing rules (49 CFR 376.12(h), general information) require the lease to spell out escrow terms and the carrier to account for the money. So: what does <em>your</em> lease say the cap is, what have you put in, what's been taken out, and does the carrier's balance match?</p>
+<div class="grid">
+<label>Cap in your lease ($ — 0 if your lease states none)<input id="e_cap" type="number" step="any" value="5000"></label>
+<label>Starting balance ($)<input id="e_start" type="number" step="any" value="0"></label>
+<label>Total contributed so far ($ — add up your settlements)<input id="e_in" type="number" step="any" value="3120"></label>
+<label>Total charged / withdrawn so far ($)<input id="e_out" type="number" step="any" value="420"></label>
+<label>Balance the carrier shows ($)<input id="e_carrier" type="number" step="any" value="2700"></label>
+<label>Still being deducted ($/week — per-mile rate × your miles)<input id="e_weekly" type="number" step="any" value="120"></label>
+</div>
+<div class="out" id="escrow_out"></div><div id="escrow_flags"></div>
+</section>
+
+<section class="card" id="check">
+<h2>3 · This week's settlement, line by line</h2>
+<p class="note">Copy each deduction exactly as printed, then write what your <strong>signed lease</strong> says it should be (do the lease math: rate × the mile base the lease names — loaded miles and all miles are different numbers, and that gap is where escrow overcharges hide). Mark whether you can find the line in the lease at all. Example rows below include one planted mismatch and one line not in the example lease, so you can see the flags fire.</p>
+<div class="grid">
+<label>Settlement gross ($)<input id="s_gross" type="number" step="any" value="4600"></label>
+<label>Net / check amount as printed ($)<input id="s_net" type="number" step="any" value="2192"></label>
+<label>Accessorials you earned &amp; documented ($ — detention, layover, TONU…)<input id="s_acc_earned" type="number" step="any" value="150"></label>
+<label>Accessorials actually paid on this settlement ($)<input id="s_acc_paid" type="number" step="any" value="150"></label>
+</div>
+<div style="overflow-x:auto"><table><thead><tr><th>Deduction line (as printed)</th><th>Charged $</th><th>Lease says $</th><th>In your lease?</th><th></th></tr></thead>
+<tbody id="lines"></tbody></table></div>
+<button class="ghost noprint" id="addline" type="button">+ Add a line</button>
+<div class="out" id="check_out"></div><div id="check_flags"></div>
+</section>
+
+<section class="card noprint">
+<h2>Keep the receipts, not just the answer</h2>
+<p>This page does one week, once. The money is in the pattern: the same line drifting $12 a week, escrow creeping past its cap, your true per-mile rate sliding for a month before you feel it. That's what the kit tracks.</p>
+<h3>Lease-Operator Settlement Audit Kit — $29</h3>
+<p class="note" style="font-size:15px;color:var(--ink)">8-sheet workbook (lease setup · settlement log with true per-mile + 4-week rolling average · deduction audit that flags its own variances · escrow tracker with cap watch · fuel reconciliation vs. your receipts · road costs · line reference · questions log) + Lease Deduction Checklist + a worked First-Settlement Walkthrough on labelled sample data + five fill-in question templates (lease-basis, itemization, escrow accounting, follow-up, escalation) + one-page Quick-Start Card. About 15 minutes a week. $29 one-time · $39 list. Finished digital kit, delivered by email to your checkout address within one business day; if a file won't open or isn't what was described, we fix it or refund it.</p>
+<a class="btn" href="https://buy.stripe.com/8x29AScem4lFgjEa9T8EM02" rel="noopener">Get the Settlement Audit Kit — $29</a>
+<h3>Or have one settlement checked for you — first one free</h3>
+<p class="note" style="font-size:15px;color:var(--ink)">One settlement checked line-by-line against the lease sections you provide — gross, accessorials including detention, deductions, escrow — with a flagged-lines summary: what matches, what doesn't, what to ask. One free sample per driver; after that a month check (up to 4 settlements) is $49, a quarter (up to 13) $99, a deep check (up to 26) $149. You send any questions to your carrier yourself; nobody contacts your carrier for you. No guarantee of finding errors or recovering money — a clean settlement is a possible and good outcome.</p>
+<p class="note" id="audit_cta"></p>
+<button class="ghost" type="button" onclick="window.print()">Print / save this week's check</button>
+<button class="ghost" type="button" id="clear">Clear my saved numbers</button>
+</section>
+
+<footer>
+<p><strong>Disclaimers, plainly:</strong> record-organization and self-audit arithmetic only. Not legal, tax, or accounting advice or representation; no attorney-client, advisor, or fiduciary relationship; nothing here determines whether a deduction is lawful or complies with 49 CFR Part 376 (§376.12 and §376.12(h) are mentioned as general information). Estimates depend entirely on the numbers you type — reserves, MPG, and rates are yours to set, and a calculator can't see your lease, your taxes, your benefits, or your truck's next breakdown. No guarantee of finding errors, recovering money, or earning any amount. Consult a CPA, a qualified transportation attorney, or OOIDA for advice. Your signed lease and the law govern.</p>
+<p>Privacy: this single file loads no scripts, fonts, ads, or analytics from anywhere. Numbers you type are kept only in your own browser's local storage so next week starts where you left off — "Clear my saved numbers" wipes them. Example data is invented and is not any real driver's settlement or a client result.</p>
+</footer>
+</main>
+<script>
+"use strict";
+/* Set this to a real, monitored contact (mailto: or form URL) before promoting the
+   done-for-you audit. Empty = the page tells drivers to reply where they found it,
+   rather than printing an address nobody verified. */
+var AUDIT_CONTACT = "";
+/*LOGIC-START — pure functions, no DOM. Extracted and unit-tested by test_calculator.js*/
+function num(v){var n=parseFloat(v);return isFinite(n)?n:0;}
+function trueCost(i){
+  var fixedWeekly=i.truck+i.ins+i.trailer+i.permits+i.eld+i.otherFixed;
+  var weeks=i.weeks>0?Math.min(i.weeks,52):52;
+  var fixedPerWorkingWeek=fixedWeekly*52/weeks;      // weeks off still get billed
+  var fuelPerMile=i.mpg>0?i.fuelPrice/i.mpg:0;
+  var varPerMile=fuelPerMile+i.maint+i.tires+i.otherVar;
+  var miles=i.miles, revPerMile=miles>0?i.gross/miles:0;
+  var fixedPerMile=miles>0?fixedPerWorkingWeek/miles:0;
+  var tollsPerMile=miles>0?i.tolls/miles:0;
+  var costPerMile=fixedPerMile+varPerMile+tollsPerMile;                 // truck only
+  var costPerMileWithDriver=miles>0?costPerMile+i.driver/miles:0;       // truck + you
+  var contribution=revPerMile-varPerMile;   // what each mile throws at the fixed pile
+  // Tolls are treated as a weekly fixed-ish charge for break-even purposes.
+  function be(extra){return contribution>0?(fixedPerWorkingWeek+i.tolls+extra)/contribution:null;}
+  var profitBeforeDriver=i.gross-fixedPerWorkingWeek-i.tolls-varPerMile*miles;
+  return {fixedWeekly:fixedWeekly,fixedPerWorkingWeek:fixedPerWorkingWeek,weeks:weeks,
+    fuelPerMile:fuelPerMile,varPerMile:varPerMile,fixedPerMile:fixedPerMile,
+    revPerMile:revPerMile,costPerMile:costPerMile,costPerMileWithDriver:costPerMileWithDriver,
+    contributionPerMile:contribution,breakEvenMiles:be(0),breakEvenMilesWithDriver:be(i.driver),
+    profitBeforeDriver:profitBeforeDriver,profitAfterDriver:profitBeforeDriver-i.driver,
+    driverPerMile:miles>0?profitBeforeDriver/miles:0,
+    marginPerMile:revPerMile-costPerMile,
+    companyWeek:i.companyCpm*miles,
+    vsCompany:profitBeforeDriver-i.companyCpm*miles};
+}
+function sensitivity(i,mileList){
+  var base=trueCost(i);
+  return mileList.map(function(m){
+    var j=Object.assign({},i,{miles:m,gross:base.revPerMile*m}); var r=trueCost(j);
+    return {miles:m,gross:j.gross,costPerMile:r.costPerMile,profitBeforeDriver:r.profitBeforeDriver,driverPerMile:r.driverPerMile};
+  });
+}
+function escrow(i){
+  var expected=i.start+i.contributed-i.withdrawn;
+  var diff=i.carrier-expected;                       // + carrier shows more than your math
+  var overCap=i.cap>0?Math.max(0,i.carrier-i.cap):0;
+  var room=i.cap>0?i.cap-i.carrier:null;
+  var weeksToCap=(i.cap>0&&i.weekly>0&&room>0)?room/i.weekly:(i.cap>0&&room<=0?0:null);
+  return {expected:expected,diff:diff,overCap:overCap,room:room,weeksToCap:weeksToCap,
+    pctOfCap:i.cap>0?i.carrier/i.cap*100:null,
+    stillDeductingOverCap:overCap>0&&i.weekly>0,
+    mismatch:Math.abs(diff)>0.01};
+}
+function settlementCheck(i){
+  var flags=[],total=0,leaseTotal=0,questionable=0;
+  i.lines.forEach(function(l){
+    if(!l.charged&&!l.lease)return;  // empty/$0 placeholder row
+    total+=l.charged; leaseTotal+=l.lease;
+    var v=l.charged-l.lease;
+    if(l.inLease==="no"){questionable+=l.charged;
+      flags.push({level:"err",line:l.name,msg:"not found in your lease — ask, in writing, which lease section authorizes it",amount:l.charged});}
+    else if(l.inLease==="unsure"){flags.push({level:"warn",line:l.name,msg:"you haven't located it in the lease yet — find the section before you judge the amount",amount:l.charged});}
+    else if(Math.abs(v)>0.01){if(v>0)questionable+=v;
+      flags.push({level:v>0?"err":"warn",line:l.name,msg:(v>0?"charged more than your lease math by ":"charged less than your lease math by ")+"$"+Math.abs(v).toFixed(2)+" — check the rate and the mile base (loaded vs. all miles) first",amount:v});}
+  });
+  var expectedNet=i.gross-total, netDiff=i.net-expectedNet;
+  if(Math.abs(netDiff)>0.01)flags.push({level:"err",line:"Net pay",msg:"gross minus the deductions you typed is $"+expectedNet.toFixed(2)+", but the printed net is $"+i.net.toFixed(2)+" ("+(netDiff>0?"+":"−")+"$"+Math.abs(netDiff).toFixed(2)+"). Either a line is missing from your list, or the settlement doesn't foot — re-check your typing first, then ask.",amount:netDiff});
+  var accShort=i.accEarned-i.accPaid;
+  if(accShort>0.01)flags.push({level:"warn",line:"Accessorials",msg:"$"+accShort.toFixed(2)+" documented but not paid on this settlement. Accessorials often land a week late — log it, and if it isn't on the next one, ask with your timestamps attached.",amount:accShort});
+  return {totalDeductions:total,leaseTotal:leaseTotal,expectedNet:expectedNet,netDiff:netDiff,
+    accShort:accShort,questionable:questionable,flags:flags,
+    deductionPct:i.gross>0?total/i.gross*100:0};
+}
+/*LOGIC-END*/
+var $=function(id){return document.getElementById(id)};
+function v(id){return num($(id).value)}
+function money(n){return (n<0?"−$":"$")+Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function cpm(n){return (n<0?"−$":"$")+Math.abs(n).toFixed(3)}
+function stat(b,s,cls){return '<div class="stat '+(cls||"")+'"><b>'+b+"</b><span>"+s+"</span></div>"}
+function flagHTML(f){return '<div class="flag '+(f.level==="err"?"err":f.level==="ok"?"ok":"")+'"><strong>'+f.line+":</strong> "+f.msg+"</div>"}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+
+var DEFAULT_LINES=[
+ ["Truck payment",650,650,"yes"],["Insurance",180,180,"yes"],["Fuel",1338,1338,"yes"],
+ ["Maintenance escrow",120,108,"yes"],["ELD / Qualcomm",35,35,"yes"],
+ ["Plates & permits",60,60,"yes"],["Admin fee",25,0,"no"],["Other",0,0,"unsure"]];
+function addLine(l){
+  l=l||["",0,0,"unsure"]; var tr=document.createElement("tr");
+  tr.innerHTML='<td><input class="l_name" value="'+esc(l[0])+'"></td>'+
+   '<td><input class="l_charged" type="number" step="any" value="'+l[1]+'"></td>'+
+   '<td><input class="l_lease" type="number" step="any" value="'+l[2]+'"></td>'+
+   '<td><select class="l_in"><option value="yes">Yes — § found</option><option value="no">No — not in it</option><option value="unsure">Haven\'t checked</option></select></td>'+
+   '<td><button class="ghost noprint" type="button" aria-label="Remove line">×</button></td>';
+  tr.querySelector(".l_in").value=l[3];
+  tr.querySelector("button").onclick=function(){tr.remove();render()};
+  $("lines").appendChild(tr);
+}
+function readLines(){return Array.prototype.map.call(document.querySelectorAll("#lines tr"),function(tr){
+  return {name:tr.querySelector(".l_name").value.trim(),charged:num(tr.querySelector(".l_charged").value),
+          lease:num(tr.querySelector(".l_lease").value),inLease:tr.querySelector(".l_in").value};});}
+function costInputs(){return {truck:v("f_truck"),ins:v("f_ins"),trailer:v("f_trailer"),permits:v("f_permits"),
+  eld:v("f_eld"),otherFixed:v("f_other"),weeks:v("weeks"),fuelPrice:v("fuel_price"),mpg:v("mpg"),
+  maint:v("v_maint"),tires:v("v_tires"),otherVar:v("v_other"),tolls:v("tolls"),gross:v("gross"),
+  miles:v("miles"),driver:v("driver"),companyCpm:v("company_cpm")};}
+
+function render(){
+  var i=costInputs(), r=trueCost(i);
+  $("cost_out").innerHTML=
+    stat(money(r.fixedWeekly),"fixed nut, every week of the year")+
+    stat(money(r.fixedPerWorkingWeek),"nut each working week must carry ("+r.weeks+" wks worked)","big")+
+    stat(cpm(r.costPerMile),"true cost / mile — truck only, all miles","big")+
+    stat(cpm(r.costPerMileWithDriver),"true cost / mile — truck + paying yourself")+
+    stat(cpm(r.revPerMile),"you grossed / all mile")+
+    stat(cpm(r.fuelPerMile)+" + "+cpm(r.varPerMile-r.fuelPerMile),"fuel / mile + other running / mile")+
+    stat(r.breakEvenMiles===null?"never":Math.ceil(r.breakEvenMiles).toLocaleString(),"break-even miles — truck only")+
+    stat(r.breakEvenMilesWithDriver===null?"never":Math.ceil(r.breakEvenMilesWithDriver).toLocaleString(),"miles to cover the truck AND your pay","big")+
+    stat('<span class="'+(r.profitBeforeDriver>=0?"good":"bad")+'">'+money(r.profitBeforeDriver)+"</span>","left for the driver (you) this week")+
+    stat(cpm(r.driverPerMile),"that is, per all mile you drove")+
+    (i.companyCpm>0?stat('<span class="'+(r.vsCompany>=0?"good":"bad")+'">'+money(r.vsCompany)+"</span>","vs. company pay at "+cpm(i.companyCpm)+"/mi on the same miles — before benefits, taxes & risk, which company pay usually carries and this doesn't"):"");
+  var f=[];
+  if(r.contributionPerMile<=0&&i.miles>0)f.push({level:"err",line:"No break-even exists",msg:"at "+cpm(r.revPerMile)+"/mi against "+cpm(r.varPerMile)+"/mi of running cost, every extra mile loses money before fixed costs even enter. More miles cannot fix this rate."});
+  else if(r.breakEvenMilesWithDriver&&i.miles<r.breakEvenMilesWithDriver)f.push({level:"warn",line:"Short week",msg:"you ran "+i.miles.toLocaleString()+" miles; covering the truck and your target pay at this rate takes about "+Math.ceil(r.breakEvenMilesWithDriver).toLocaleString()+". One week proves nothing — judge the 4-week average."});
+  if(r.profitBeforeDriver<0)f.push({level:"err",line:"You paid to work",msg:"after real costs including reserves, this week is "+money(r.profitBeforeDriver)+" before you pay yourself anything. Check your inputs first (reserves are real, but they're also your guess), then look at rate and empty miles."});
+  if(i.maint===0)f.push({level:"warn",line:"Maintenance reserve is $0",msg:"a truck with no reserve isn't cheaper, it's a breakdown you haven't been billed for yet."});
+  $("cost_flags").innerHTML=f.map(flagHTML).join("");
+  $("sensitivity").innerHTML="<table><tr><th>All miles</th><th>Gross at your rate</th><th>True cost/mi</th><th>Left for you</th><th>Your $/mi</th></tr>"+
+    sensitivity(i,[1500,2000,2400,2800,3200]).map(function(s){return "<tr><td>"+s.miles.toLocaleString()+"</td><td>"+money(s.gross)+"</td><td>"+cpm(s.costPerMile)+"</td><td>"+money(s.profitBeforeDriver)+"</td><td>"+cpm(s.driverPerMile)+"</td></tr>"}).join("")+"</table>";
+
+  var e=escrow({cap:v("e_cap"),start:v("e_start"),contributed:v("e_in"),withdrawn:v("e_out"),carrier:v("e_carrier"),weekly:v("e_weekly")});
+  $("escrow_out").innerHTML=stat(money(e.expected),"balance by your math")+
+    stat(money(v("e_carrier")),"balance the carrier shows")+
+    stat(e.pctOfCap===null?"no cap entered":e.pctOfCap.toFixed(1)+"%","of your lease cap",e.overCap>0?"big":"")+
+    stat(e.weeksToCap===null?"—":e.weeksToCap===0?"at / over cap":e.weeksToCap.toFixed(1)+" weeks","until the cap at the current deduction");
+  var ef=[];
+  if(e.mismatch)ef.push({level:"err",line:"Balances don't match",msg:"carrier shows "+money(Math.abs(e.diff))+(e.diff>0?" more":" less")+" than your math. Ask for an itemized escrow accounting — every deposit, every charge, with dates."});
+  if(e.overCap>0)ef.push({level:"err",line:"Over the cap in your lease",msg:money(e.overCap)+" past the cap"+(e.stillDeductingOverCap?", and "+money(v("e_weekly"))+"/week is still coming out":"")+". Ask in writing what lease section continues the deduction past the cap."});
+  if(!ef.length)ef.push({level:"ok",line:"Escrow checks out",msg:"your math and the carrier's balance agree"+(e.pctOfCap===null?". If your lease really states no cap, that itself is worth a question before you re-sign anything.":" and you're inside the cap.")});
+  $("escrow_flags").innerHTML=ef.map(flagHTML).join("");
+
+  var s=settlementCheck({gross:v("s_gross"),net:v("s_net"),accEarned:v("s_acc_earned"),accPaid:v("s_acc_paid"),lines:readLines()});
+  $("check_out").innerHTML=stat(money(s.totalDeductions),"total deductions typed ("+s.deductionPct.toFixed(1)+"% of gross)")+
+    stat(money(s.expectedNet),"gross − deductions")+
+    stat(money(s.questionable),"worth a written question this week",s.questionable>0?"big":"")+
+    stat(money(s.questionable*52),"that same gap, every week for a year");
+  $("check_flags").innerHTML=(s.flags.length?s.flags:[{level:"ok",line:"Clean week",msg:"every line you typed is in the lease at the lease amount, the net foots, and accessorials were paid. That's the system working — log it and roll."}])
+    .map(function(x){return flagHTML({level:x.level,line:esc(x.line||"Line"),msg:esc(x.msg)})}).join("");
+  save();
+}
+var KEY="leaseop-calc-v1";
+function save(){try{var d={};document.querySelectorAll("input[id]").forEach(function(el){d[el.id]=el.value});
+  d.__lines=readLines().map(function(l){return[l.name,l.charged,l.lease,l.inLease]});
+  localStorage.setItem(KEY,JSON.stringify(d));}catch(e){}}
+function load(){try{var d=JSON.parse(localStorage.getItem(KEY)||"null");if(!d)return false;
+  Object.keys(d).forEach(function(k){if(k!=="__lines"&&$(k))$(k).value=d[k]});
+  (d.__lines&&d.__lines.length?d.__lines:DEFAULT_LINES).forEach(addLine);return true;}catch(e){return false}}
+if(!load())DEFAULT_LINES.forEach(addLine);
+$("addline").onclick=function(){addLine();render()};
+$("clear").onclick=function(){try{localStorage.removeItem(KEY)}catch(e){} location.reload()};
+document.addEventListener("input",render);document.addEventListener("change",render);
+$("audit_cta").innerHTML=AUDIT_CONTACT
+  ? '<a class="btn" href="'+esc(AUDIT_CONTACT)+'">Ask for the free one-settlement check</a>'
+  : "To ask for the free sample, reply on the post or page you found this calculator through — that's the monitored route while this is new, and it keeps a public email address off a page scrapers read.";
+render();
+</script>
+</body>
+</html>
