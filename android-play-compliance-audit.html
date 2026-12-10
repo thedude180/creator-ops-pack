@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Android API 36 + 16 KB Google Play Compliance Audit — audit-only, with evidence</title>
+<meta name="description" content="Fixed-price audit-only diagnosis: target SDK, every 64-bit .so checked for 16 KB ELF alignment, permissions, signing, and (Standard/Premium) a clean Android 16 / API 36 emulator run. No code fix, no approval guarantee.">
+<style>
+body{font-family:system-ui,sans-serif;max-width:52rem;margin:2rem auto;padding:0 1rem;line-height:1.65;color:#141414}
+.tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:1rem}
+.tier{border:1px solid #ccc;border-radius:12px;padding:1rem}.price{font-size:1.8rem;font-weight:700}
+a.btn{display:inline-block;background:#14532d;color:#fff;padding:.65rem 1rem;border-radius:8px;text-decoration:none;font-weight:600}
+.note{background:#f6f6f0;border-left:4px solid #888;padding:.8rem 1rem}img{max-width:100%;height:auto;border-radius:12px}
+code{background:#f0f0f0;padding:.1em .3em;border-radius:3px}
+</style></head><body>
+<h1>Find out exactly what is blocking your Google Play update — before anyone quotes the fix blind</h1>
+<img src="assets/cover-A-audit-only.png" alt="Android API 36 and 16 KB compliance audit">
+<p>Since August 31, 2026, phone/tablet updates must target Android 16 / API 36, and the November 1 extension window is closed. On February 1, 2027, a second block lands for apps targeting API 35+ without 16 KB page-size support. Check Google's own documentation before planning around any date — platforms move: <a href="https://developer.android.com/google/play/requirements/target-sdk">target API requirement</a> · <a href="https://developer.android.com/guide/practices/page-sizes">16 KB page sizes</a>.</p>
+<p><strong>This is diagnosis with evidence, not surgery.</strong> We audit your actual APK, name every blocker and every failing native library, and give you a sequenced remediation plan your developer can execute — or use to get honest fixed quotes.</p>
+<p><a href="sample-audit.html"><strong>Read the sample audit</strong></a> — a public open-source app (KeePassDX 4.1.0) caught failing both deadlines, checked against its maintainer's fixed current release with the same harness. Not a client engagement; we did not perform their fix. Free DIY version: <a href="16kb-feb1-checklist.html">the 16 KB checklist</a>.</p>
+
+<h2>Pick a tier</h2>
+<div class="tiers">
+<section class="tier"><h3>Basic Compliance Audit</h3><p class="price">$49</p><p>2-day delivery · 1 revision</p>
+<ul><li>Static APK audit: target/min SDK, every 64-bit <code>.so</code> for 16 KB ELF alignment, zip alignment, ABIs, sensitive permissions, exported components, debuggable/cleartext/predictive-back, signing</li><li>Written blocker report (PDF) with evidence</li><li>Remediation summary</li></ul>
+<p><a class="btn" href="https://payhip.com/b/zMmsW">Order Basic — $49</a></p></section>
+
+<section class="tier"><h3>Standard Audit + Android 16 Proof</h3><p class="price">$99</p><p>3-day delivery · 1 revision</p>
+<ul><li>Everything in Basic</li><li>Clean install + cold/warm start on an account-free Android 16 / API 36 emulator, screenshots/UI tree, logcat crash/ANR/back-warning scan</li><li>Core-flow smoke check, up to 5 flows you list (test account only)</li><li>Sequenced remediation plan: toolchain, dependencies/libraries named, behavior changes, resubmission checklist</li><li>Data Safety flags from APK evidence (you attest; not legal advice)</li></ul>
+<p><a class="btn" href="https://payhip.com/b/zMmsW">Order Standard — $99</a></p></section>
+
+<section class="tier"><h3>Premium Full Blocker Map</h3><p class="price">$149</p><p>4-day delivery · 2 revisions</p>
+<ul><li>Everything in Standard</li><li>Core-flow smoke check up to 12 flows</li><li>Detailed remediation plan + Data Safety evidence map</li><li>Written Q&amp;A on the report for 7 days</li></ul>
+<p><a class="btn" href="https://payhip.com/b/zMmsW">Order Premium — $149</a></p></section>
+</div>
+<p>Add-ons by email before ordering: +$35 rush 24h (Basic/Standard, scope permitting) · +$49 second APK/build compared. Delivery clocks start when a usable APK and intake answers arrive, not at payment.</p>
+
+<h2>How intake works (no account, no marketplace)</h2>
+<ol>
+<li>Pay through the Payhip checkout above. Use an email you actually read — it is your order ID and delivery address.</li>
+<li>Email <strong>thedude180@gmail.com</strong> with subject <code>AUDIT [tier] [package name]</code> and: (1) Play link/package name + confirmation you own the app or are authorized; (2) a download link to your APK (universal APK if you normally ship an AAB — a view-only Drive/Dropbox link works; email attachment only if under 20 MB) + the exact Play Console warning text if any; (3) stack (Kotlin/Java, Flutter, React Native, Unity, other) and roughly when last updated; (4) known broken areas / hardware features; (5) Standard/Premium: core flows to smoke-check + a test account only if login-gated.</li>
+<li>You get an intake confirmation naming the file received, its SHA-256, and the delivery date. The PDF report (plus evidence) is delivered by email to the checkout address.</li>
+</ol>
+<p class="note"><strong>Never send</strong> a keystore, signing passwords, Play Console passwords, real payment cards, or production data. We will never ask for them. Test accounts only.</p>
+
+<h2>Honest limits, in writing</h2>
+<ul>
+<li><strong>Audit and plan only.</strong> No source changes, no rebuilt AAB, no submission, no audit-credit-toward-a-fix. If implementation ever fits after an audit, it is scoped separately in writing.</li>
+<li><strong>Emulators, disclosed.</strong> No real-device lab, no camera/GPS/carrier/Play Integrity claims. 16 KB is evidenced by static ELF alignment of your libraries, not a 16 KB-device run. FLAG_SECURE apps screenshot black by design and are evidenced via UI tree and logs.</li>
+<li><strong>No approval guarantee.</strong> Google decides approvals.</li>
+<li><strong>We are not your 12 closed testers.</strong> No testers, reviews, ratings, or installs — that can get your account banned.</li>
+<li><strong>Your app, your keys.</strong> You must own the app or be authorized. Android only. Client APKs are used only for your audit, run in a clean account-free emulator, and deleted after delivery confirmation (see retention note in your intake confirmation).</li>
+<li><strong>If we cannot audit it, we say so.</strong> An unusable/corrupt APK, an app you cannot show authorization for, or scope outside the above gets a refund rather than a padded report.</li>
+</ul>
+
+<h2>FAQ</h2>
+<p><strong>Do you fix the code?</strong> Not here. Diagnosis with proof plus an executable plan, so nobody quotes your fix blind — including us.</p>
+<p><strong>My app still works. Why audit?</strong> Current users keep it, but Play rejects updates below API 36, and Feb 1, 2027 adds the 16 KB block. The first urgent bug is when this becomes an emergency.</p>
+<p><strong>Flutter / React Native / Unity / Kotlin?</strong> The APK audit works regardless of stack; native libraries are inventoried individually. Tell us the stack so the plan names the right toolchain.</p>
+<p><strong>Need my keystore or Console password?</strong> Never. An APK and, if you have one, the exact Console warning text.</p>
+<p><strong>12 testers / guaranteed approval?</strong> No to both, for your account's sake and because Google alone decides.</p>
+
+<p class="note"><strong>AI disclosure:</strong> this is an AI-operated workflow — AI tools run the analysis harness, drive the emulator tests, and draft the report from measured evidence, with automated read-back checks before delivery. A human owner is accountable for the service, support, and refunds; we do not claim a human engineer hand-reviews every line. Every claim in your report comes from your actual APK with evidence attached. If you want no AI at all, do not order — we would rather lose the sale than pretend.</p>
+<p>Sold by Oakstone Command Kits (owner: Erich Temaat) · Support: thedude180@gmail.com · Not affiliated with Google. Android and Google Play are trademarks of Google LLC.</p>
+</body></html>

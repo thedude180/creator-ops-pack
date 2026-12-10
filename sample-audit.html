@@ -1,0 +1,134 @@
+<!doctype html><html><head><meta charset=utf-8><style>
+body{font-family:system-ui,Arial,sans-serif;max-width:800px;margin:40px auto;padding:0 24px;line-height:1.55;color:#17202a}
+h1{font-size:26px;border-bottom:3px solid #0b6e4f;padding-bottom:10px} h2{font-size:19px;margin-top:28px;color:#0b5340}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px} td,th{border:1px solid #ccd;padding:7px 9px;text-align:left} th{background:#eef5f2}
+code{background:#f0f0f0;padding:1px 5px;border-radius:4px;font-size:13px} blockquote{border-left:4px solid #0b6e4f;background:#f4f8f6;margin:0;padding:10px 16px}
+</style></head><body><h1>Google Play Compliance Audit — Sample Report</h1>
+<p><strong>Prepared 2026-12-10 · Oakstone Command Kits (owner: Erich Temaat) · AI-operated workflow, disclosed · emulator-based · human owner accountable for support and refunds</strong></p>
+<blockquote>
+<p><strong>This is a sample, labelled as such.</strong> The subject is a public open-source app — <strong>KeePassDX 4.1.0</strong> (released 2024-11-18, <code>com.kunzisoft.keepass.libre</code>) — chosen because it is exactly the shape of app now stuck in Play Console: a good app, last shipped against an older API, with its own native code. We are not affiliated with KeePassDX and this was not a client engagement. KeePassDX's current release has already fixed everything below, which is the point: §5 verifies the fixed state with the same harness, so you can see both ends of a rescue. Every number in this report was measured today from the APK or on the device — nothing is copied from a checklist.</p>
+</blockquote>
+<h2>1. Verdict</h2>
+<p><strong>This build cannot ship an update to Google Play today, and on 2027-02-01 it would be blocked a second way.</strong> Two blockers, two majors, four declaration checks. The app itself is healthy — it installs and runs on Android 16 with no crash — so this is a compliance rescue, not a rewrite. The remediation plan in §4 is written so the app's own developer can execute it — this service is audit-only.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Severity</th>
+<th>Finding</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>🔴 BLOCKER</td>
+<td>targetSdk <strong>34</strong>, Play requires <strong>36</strong> (since 2026-08-31; extension closed 2026-11-01)</td>
+<td>Manifest + on-device <code>dumpsys package</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>🔴 BLOCKER</td>
+<td>All 64-bit native libs <strong>4 KB-aligned</strong> — fails 16 KB page-size (Play block 2027-02-01 for API 35+ targets)</td>
+<td>ELF LOAD <code>p_align=4096</code>, 4/4 libs</td>
+</tr>
+<tr>
+<td>3</td>
+<td>🟠 MAJOR</td>
+<td>Edge-to-edge: enforced at target 35+, no opt-out at 36; bottom actions sit 14px from screen bottom in today's UI tree</td>
+<td>UI tree bounds, API 36 run</td>
+</tr>
+<tr>
+<td>4</td>
+<td>🟠 MAJOR</td>
+<td>Predictive back not enabled — Android 16 logs the warning at launch</td>
+<td>logcat, verbatim below</td>
+</tr>
+<tr>
+<td>5</td>
+<td>🟡 CHECK</td>
+<td><code>QUERY_ALL_PACKAGES</code>, <code>SCHEDULE_EXACT_ALARM</code>, foreground-service + notifications declarations</td>
+<td>Manifest permission inventory</td>
+</tr>
+</tbody>
+</table>
+<h2>2. What we measured</h2>
+<p><strong>Static (from your APK alone — no source needed for the audit), 8 seconds:</strong>
+- Package <code>com.kunzisoft.keepass.libre</code> v4.1.0 (132), 13.5 MB, sha256 <code>f9952c04bbb9b9cc…</code>, minSdk 15, <strong>targetSdk 34</strong>, ABIs arm64-v8a / armeabi-v7a / x86 / x86_64, signing v1+v2, 10 permissions, 8 exported components, not debuggable.</p>
+<table>
+<thead>
+<tr>
+<th>Native lib</th>
+<th>ABI</th>
+<th>ELF</th>
+<th>Min LOAD align</th>
+<th>16 KB</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>libaes.so</td>
+<td>arm64-v8a</td>
+<td>64-bit</td>
+<td>4096</td>
+<td>❌</td>
+</tr>
+<tr>
+<td>libargon2.so</td>
+<td>arm64-v8a</td>
+<td>64-bit</td>
+<td>4096</td>
+<td>❌</td>
+</tr>
+<tr>
+<td>libaes.so</td>
+<td>x86_64</td>
+<td>64-bit</td>
+<td>4096</td>
+<td>❌</td>
+</tr>
+<tr>
+<td>libargon2.so</td>
+<td>x86_64</td>
+<td>64-bit</td>
+<td>4096</td>
+<td>❌</td>
+</tr>
+<tr>
+<td>(32-bit libs)</td>
+<td>armeabi-v7a/x86</td>
+<td>32-bit</td>
+<td>4096</td>
+<td>n/a</td>
+</tr>
+</tbody>
+</table>
+<p>This is the exact failure Play Console reports as "your app does not support 16 KB memory page sizes" — and unlike the Console message, this names <strong>which</strong> libraries, which is what determines whether the fix is a rebuild flag or a dependency hunt. Here both libs are the app's own crypto code: the easy case.</p>
+<p><strong>On device (clean API 36 / Android 16 emulator, no personal account, built for client work):</strong>
+- Install: success, 30 s. Cold start to <code>FileDatabaseSelectActivity</code>: launched, top-resumed, process alive, <strong>no app crash or ANR in logcat</strong>.
+- Android 16 itself flags finding #4 at launch:
+  <code>W WindowOnBackDispatcher: OnBackInvokedCallback is not enabled for the application. Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.</code>
+- UI tree on API 36 confirms the real first screen (KeePass DX, <em>Create new vault</em> / <em>Open existing vault</em>, Settings/About). Screenshots of this app are black <strong>by design</strong> — we verified <code>fl=… SECURE …</code> in <code>dumpsys window</code> (FLAG_SECURE, correct for a password manager). A QA report that filed that as a bug would be wasting your money; the harness checks the window flags before believing a screenshot.
+- Edge-to-edge risk is concrete, not theoretical: at target 34 the system still insets the app (<code>mAppBounds</code> 85→1558 of 1600). The moment targetSdk crosses 35 that protection disappears and the vault buttons — today ending 14px from the bottom edge — go under the gesture bar unless insets are handled.
+- Honest caveat: launch <em>timings</em> today are host-load-contaminated (shared laptop, first-boot dexopt) and are not quoted as app performance. Client runs get a dedicated settled AVD.</p>
+<h2>3. The declaration checks (finding #5)</h2>
+<ul>
+<li><code>QUERY_ALL_PACKAGES</code> — broad package visibility; Play requires a declaration and a core-function justification (a password manager's autofill case is legitimate, but it must be written down).</li>
+<li><code>SCHEDULE_EXACT_ALARM</code> — policy-limited; confirm the use case still qualifies or move to inexact.</li>
+<li><code>FOREGROUND_SERVICE</code> (+ <code>DATA_SYNC</code>, <code>SPECIAL_USE</code> types present — good) and <code>POST_NOTIFICATIONS</code> — confirm Console declarations and Data Safety match the binary. Mismatched Data Safety is a top rejection cause and is checked from the code, not a template.</li>
+</ul>
+<h2>4. Remediation plan (for your developer)</h2>
+<ol>
+<li><strong>Toolchain first:</strong> AGP 8.5.1+/current, NDK r28+ (16 KB alignment by default; r27 and lower need explicit max-page-size linker flags), compileSdk/targetSdk 36, JDK 17. Most "SDK update" pain is actually this step surfacing dead dependencies — which is why diagnosis comes before anyone quotes the fix.</li>
+<li><strong>16 KB:</strong> rebuild <code>libaes</code>/<code>libargon2</code> with the new NDK (or <code>-Wl,-z,max-page-size=16384</code>), re-run this harness until every 64-bit <code>p_align ≥ 16384</code>, verify on a 16 KB page-size emulator image.</li>
+<li><strong>Behaviour changes 34→36:</strong> edge-to-edge insets on every top screen (screenshot matrix as proof), predictive back migration to <code>OnBackPressedDispatcher</code>, foreground-service and exact-alarm behaviour, photo/permission changes as applicable.</li>
+<li><strong>Regression QA on API 36:</strong> install/cold-start, core flows, dark mode, font scale, offline, locales/RTL, logcat crash scan — as scoped in the audit tier.</li>
+<li><strong>Release (your developer):</strong> signed AAB (your keystore stays yours — you sign, or Play App Signing; we never collect keystore passwords and do not submit), Console declarations updated, staged rollout notes.</li>
+</ol>
+<p><strong>Audit tiers:</strong> $49 Basic (static APK audit + blocker report) · $99 Standard (+ Android 16 emulator proof, up to 5 core flows) · $149 Premium (up to 12 flows, detailed plan, 7 days written Q&amp;A). Audit-only: no code changes, no rebuilt AAB, no submission, no audit credit toward a fix, and no approval guarantee — Google decides approvals. <a href="https://payhip.com/b/zMmsW">Order on Payhip</a>.</p>
+<h2>5. Proof the fix path ends clean</h2>
+<p>Same harness, KeePassDX 4.5.9 (current): targetSdk 36, every 64-bit lib passes all three 16 KB layers (ELF LOAD alignment, GNU_RELRO, zip offsets), zero blockers. And the control that proves why all three layers matter: AntennaPod 3.13.0 targets 36 and its libraries pass LOAD alignment — the check most tools stop at — but its arm64 libconscrypt_jni.so fails Google's documented GNU_RELRO rule (RELRO 0x1ecc20–0x203000; writable data 0x203000–0x204000 falls inside the 16 KB-rounded read-only range, the runtime-crash shape Google's page-sizes guide describes). A LOAD-only audit would have called that app clean. Ours didn't — after we caught and fixed exactly that gap in our own harness on 2026-12-10 and re-ran every sample. AntennaPod also installed and launched clean on the API 36 AVD with correct edge-to-edge insets (sample-antennapod-3.13.0/api36-antennapod2.png); unofficial open-source sample, not a client, and a static finding about one bundled library, not a verdict on the app. Before/after is not a mockup — it is measured states of real apps.</p>
+<h2>6. What we need from you (client version)</h2>
+<p>A universal APK and, if you have it, the exact Play Console warning text — that's all. Never send a keystore, signing passwords, Play Console passwords, real payment cards, or production data. Client APKs run only in a clean, account-free emulator wiped between clients. We are not your 12 closed-test testers and we don't sell reviews, installs, or account tricks — the work above is measured diagnosis.</p>
+<hr />
+<p><em>Harness: <code>audit_apk.py</code> (static, ~8 s) + <code>device_check.ps1</code> (API 36 install/launch/screenshots/logcat). Raw outputs: <code>sample-keepassdx-4.1.0/audit.md</code>, <code>…/device/</code>, <code>sample-keepassdx-4.5.9-current/</code>, <code>sample-antennapod-3.13.0/</code>. Dates: Play target-API requirement and 16 KB schedule per Google's developer documentation as read in our 2026-12-10 sweep (play-sweep/08-developer-services.md).</em></p></body></html>
