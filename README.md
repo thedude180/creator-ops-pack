@@ -11,7 +11,7 @@ The back-office system behind ET Gaming 274, packaged as Notion + Google Sheets 
 
 Personalization is part of the offer: your stages, your cadence, your words.
 
-**Founder pre-order: $29, refundable any time before delivery** (list $49 at launch)
+**$29 flat — finished pack, delivered by email to your checkout address within one business day** (manual delivery after Stripe checkout, not instant; refund if not delivered or the files won't open or aren't as described)
 → https://buy.stripe.com/9B600icem3hBd7s4Pz8EM00
 
 **GTA 6 Thumbnail Pack: $2.99 per thumbnail**
