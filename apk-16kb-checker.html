@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free APK 16 KB checker — which native library blocks your February 1, 2027 Play update? Runs in your browser, nothing uploaded.</title>
+<meta name="description" content="Drop a release APK and get a pass/fail on 16 KB page-size support per 64-bit native library: ELF LOAD alignment, the GNU_RELRO rule most quick checks skip, and stored-entry zip alignment. Free, no sign-up, the file never leaves your machine. Optional: email yourself a copy of the result and the February 1 checklist.">
+<style>
+body{font-family:system-ui,sans-serif;max-width:44rem;margin:2rem auto;padding:0 1rem;line-height:1.65;color:#111}
+code{background:#f0f0f0;padding:.1em .3em;border-radius:3px;overflow-wrap:anywhere}h1{line-height:1.25}
+#drop{border:2px dashed #888;border-radius:10px;padding:2rem 1rem;text-align:center;cursor:pointer}
+#drop.over{border-color:#111;background:#f6f6f6}
+#result{margin-top:1.5rem;border-radius:10px;padding:1rem 1.25rem;display:none}
+.fail{background:#fdecec;border:1px solid #c0392b}.not_clean,.aab,.not_apk,.error{background:#fff7e0;border:1px solid #b8860b}
+.no_native_blocker,.no_native_libs{background:#eaf7ea;border:1px solid #2e7d32}
+.btn{display:inline-block;background:#111;color:#fff;padding:.6rem 1rem;border-radius:6px;text-decoration:none}
+.small{font-size:.92em;color:#444}
+</style>
+</head><body>
+<h1>Which native library blocks your February 1, 2027 update? Drop the APK and find out.</h1>
+<p>From <strong>February 1, 2027</strong>, Google Play will not let apps targeting API 35+ release updates without 16 KB page-size support (Google's date, from <a href="https://developer.android.com/guide/practices/page-sizes">its own guide</a> — re-check it there; Google moves dates). "The app" doesn't pass or fail. Individual <code>.so</code> files do, and you need the names.</p>
+<p><strong>This checker is free, needs no sign-up and no email to run, and your APK never leaves your machine.</strong> The page reads the file locally in your browser — no upload, no account, no analytics on the file, nothing stored. Open your network tab and check; that is the point. Only check files you have the right to examine. (One optional exception, clearly marked below: if you ask us to email you a copy of your result, the result text — never the APK — is sent to us so we can email it back.)</p>
+
+<div id="drop" tabindex="0" role="button" aria-label="Choose or drop an APK file">
+  <strong>Drop a release .apk here</strong><br>or click to choose one<br>
+  <span class="small">Release build, not debug — debug native libraries and flags can differ. Ship an AAB? Build a universal APK first (<code>bundletool build-apks --mode=universal</code>); the checker will tell you if you dropped a bundle.</span>
+</div>
+<input type="file" id="file" accept=".apk,application/vnd.android.package-archive" hidden>
+<div id="result" aria-live="polite"></div>
+
+<div id="capture" style="margin-top:1.5rem;border:1px solid #ccc;border-radius:10px;padding:1rem 1.25rem">
+  <h2 style="margin-top:0">Email me this result + the February 1, 2027 deadline checklist</h2>
+  <p>Optional. Enter your email and we will send you a copy of your result together with the full February 1 checklist (the three checks in the right order, plus the API 36 items this page does not read). Submitting this form is your opt-in: your email address — and the result text above, so the email can include it — are sent to Oakstone Command Kits for that purpose. <strong>Your APK is never sent</strong> — it never leaves your machine; only the verdict text goes. No other use, and every follow-up email carries an unsubscribe.</p>
+  <!-- Web3Forms capture — same mechanism and access key as the HOA Reserve Checker (LIST_ARCHITECTURE.md §4). The key is public by design (an alias for thedude180@gmail.com inbox). -->
+  <form action="https://api.web3forms.com/submit" method="POST">
+    <input type="hidden" name="access_key" value="af480de3-ef7b-4b9d-a23c-165037b07f48">
+    <input type="hidden" name="subject" value="16 KB Checker — result + Feb 1 checklist request">
+    <input type="hidden" name="from_name" value="APK 16 KB Checker">
+    <input type="hidden" name="apk_file" id="f_file" value="">
+    <input type="hidden" name="verdict" id="f_status" value="Checker not run yet">
+    <input type="hidden" name="result" id="f_result" value="">
+    <label for="email"><strong>Email address</strong></label><br>
+    <input id="email" type="email" name="email" placeholder="you@company.com" required style="width:100%;padding:.6rem;border:1px solid #b9c2cf;border-radius:6px;font-size:1rem;box-sizing:border-box;margin:.4rem 0">
+    <input type="checkbox" name="botcheck" style="display:none">
+    <div class="h-captcha" data-captcha="true"></div>
+    <button type="submit" class="btn" style="border:0;cursor:pointer;font-size:1rem">Email me the checklist</button>
+  </form>
+</div>
+
+<h2>What it checks — all three layers, separately</h2>
+<p>Most quick checks stop at ELF LOAD alignment. A library can pass LOAD and still fail:</p>
+<ol>
+<li><strong>ELF LOAD</strong> <code>p_align &gt;= 16384</code> for every 64-bit <code>.so</code> (arm64-v8a, x86_64).</li>
+<li><strong>Google's GNU_RELRO rule</strong> — no writable data inside the 16 KB-rounded read-only range. This is a real shape, not a hypothetical: our audit bench found a current open-source release whose arm64 library passed LOAD and failed RELRO, the exact case a LOAD-only check calls green. A RELRO failure can crash on a 16 KB device even where Play's static gate is not the first thing that bites.</li>
+<li><strong>Stored-entry zip alignment</strong> for uncompressed libraries — flagged, not failed, because whether it bites depends on your manifest's packaging flags, which this checker does not read. It would rather flag than guess in either direction.</li>
+</ol>
+<p>You get the verdict and the top 3 findings with library names. If there are more, it tells you exactly how many more — the count is never hidden to sell you something.</p>
+
+<h2>Honest limits — read these before you relax</h2>
+<ul>
+<li><strong>Native libraries only.</strong> It does not read your targetSdk, manifest flags, permissions, exported components, or signing, and it runs nothing. "No 16 KB native blocker found" is not "Play compliant" — API 36 is its own already-in-force requirement.</li>
+<li><strong>One file.</strong> If you drop a base split, the native libraries may live in another split. Native code hidden in <code>assets/</code> and extracted at runtime blocks a clean verdict here, on purpose.</li>
+<li><strong>Static only.</strong> Code that hard-codes 4 KB page assumptions can pass every static check and still break on a 16 KB device. Only a run in a 16 KB environment proves runtime.</li>
+<li><strong>Unparseable is not failed.</strong> A library this checker cannot read is reported as "could not be examined," never dressed up as a failure to frighten you into a purchase — and never counted as a pass.</li>
+<li><strong>Google gives you free tools too</strong> — Android Studio's APK Analyzer shows alignment, and Google publishes <code>check_elf_alignment.sh</code>. If you already live in Android Studio, use them. This page exists for the two minutes when you just have the file: a client's build, a vendor's handoff, an old project nobody has opened in two years.</li>
+<li>No approval guarantee exists anywhere on this site. Google decides approvals and changes policy.</li>
+</ul>
+
+<h2>If it finds a blocker you don't want to fight</h2>
+<p>Three rungs, in order. <strong>99¢ — the <a href="https://payhip.com/b/kvFrN">16 KB Verdict</a>:</strong> send us the APK and get this file's blockers in writing — which libraries fail, which layer, and the fix path for each. <strong>$29 — the <a href="https://payhip.com/b/5R0El">Self-Check tool</a>:</strong> the full checker as a download that runs on your machine — all three layers plus targetSdk/API 36, manifest, permission and signing findings, with a remediation map. <strong>From $49 — the done-for-you audit:</strong> everything the free page deliberately is not — every library (not the top 3), which SDK each failing library likely belongs to, a sequenced remediation plan for your stack, and Android 16 emulator proof on the higher tiers. $49 static / $99 / $149, credited in full toward a scoped fix booked within 14 days, date in writing, refund if we miss it. Your part: one APK you have consent to share and three answers — about five minutes, no keystore, no source, no call.</p>
+<p><a class="btn" href="https://payhip.com/b/kvFrN">Start with the 99¢ Verdict</a> &nbsp;<a class="btn" href="https://payhip.com/b/zMmsW">Or the full audit — from $49</a></p>
+<p><a href="16kb-feb1-checklist.html">Read the full February 1 checklist</a> · <a href="16kb-page-size-guide.html">The 16 KB page-size guide, checked in the right order</a></p>
+<h2>Questions</h2>
+<p><strong>Does my APK get uploaded?</strong> No. The checker runs entirely in your browser on your machine. The only thing that ever leaves this page is the optional email form above — and that sends the verdict text, never the file.</p>
+<p><strong>What exactly does it check?</strong> Three separate layers for every 64-bit native library: ELF LOAD alignment of at least 16 KB, Google's GNU_RELRO rule (no writable data inside the 16 KB-rounded read-only range), and stored-entry zip alignment for uncompressed libraries (flagged, not failed — whether it bites depends on manifest flags this page does not read).</p>
+<p><strong>My app has no native libraries. Am I fine?</strong> On the 16 KB question, yes — pure Java/Kotlin apps with no native code are already compatible per Google. You may still have API 36 obligations, which this checker does not read; the <a href="16kb-feb1-checklist.html">February 1 checklist</a> covers them in order.</p>
+<p><strong>Is a clean result a guarantee Play will accept my update?</strong> No. This is a static check of three mechanical rules. Google decides approvals, and runtime behaviour on a 16 KB device is only proven by running on one.</p>
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"Does my APK get uploaded to run the 16 KB check?","acceptedAnswer":{"@type":"Answer","text":"No. The checker runs entirely in your browser on your machine. The only optional transmission is the email form, which sends the verdict text — never the APK file."}},
+{"@type":"Question","name":"What does the free 16 KB checker check?","acceptedAnswer":{"@type":"Answer","text":"Three separate layers for every 64-bit native library: ELF LOAD alignment of at least 16 KB, Google's GNU_RELRO rule (no writable data inside the 16 KB-rounded read-only range), and stored-entry zip alignment for uncompressed libraries, which is flagged rather than failed."}},
+{"@type":"Question","name":"My app has no native libraries. Is it 16 KB compatible?","acceptedAnswer":{"@type":"Answer","text":"Yes — pure Java/Kotlin apps with no native code are already 16 KB compatible per Google. Separate API 36 obligations may still apply and are not read by this checker."}},
+{"@type":"Question","name":"Does a clean result guarantee Google Play will accept my update?","acceptedAnswer":{"@type":"Answer","text":"No. The checker is a static check of three mechanical rules. Google decides approvals, and runtime behaviour on a 16 KB device is only proven by running on one."}}
+]}
+</script>
+<p class="small">AI disclosure: this checker and page were built and are maintained by an AI-operated workflow under Erich Temaat's direction; the checks are deterministic code, fixture-tested against the same ELF logic as our paid audit tool, no AI judgment is applied to your file, and a human owner is accountable for support and refunds. Not affiliated with Google. Android and Google Play are trademarks of Google LLC.</p>
+<script src="https://web3forms.com/client/script.js" async defer></script>
+
+<script src="apk16kb.js"></script>
+<script>
+(function(){
+  var drop=document.getElementById('drop'), input=document.getElementById('file'), box=document.getElementById('result');
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function show(cls, html){ box.className=cls; box.style.display='block'; box.innerHTML=html; }
+  async function run(file){
+    if(!file) return;
+    show('', '<p>Reading <code>'+esc(file.name)+'</code> locally…</p>');
+    var src={ size:file.size, read:async function(o,n){ return new Uint8Array(await file.slice(o,o+n).arrayBuffer()); } };
+    try{
+      var r=await Apk16kb.checkApk(src);
+      var h='<h2>'+esc(r.headline)+'</h2><p>'+esc(r.detail)+'</p>';
+      if(r.findings.length){
+        h+='<ol>'+r.findings.map(function(f){
+          return '<li><strong>'+(f.severity==='blocker'?'Blocker':'Needs check')+':</strong> <code>'+esc(f.where)+'</code><br>'+esc(f.what)+'</li>';
+        }).join('')+'</ol>';
+        if(r.findingsTotal>r.findings.length)
+          h+='<p><strong>Plus '+(r.findingsTotal-r.findings.length)+' more finding'+(r.findingsTotal-r.findings.length===1?'':'s')+'</strong> in this file. The free checker names the top 3; the <a href="android-play-compliance-audit.html">full audit</a> maps every one, with the fix path.</p>';
+      }
+      if(r.counts && r.counts.entries)
+        h+='<p class="small">Checked locally: '+r.counts.libs64+' 64-bit libraries, '+r.counts.libs32+' 32-bit, '+r.counts.outsideLib+' .so outside lib/&lt;abi&gt;/, '+r.counts.entries+' zip entries. Nothing was uploaded.</p>';
+      if(r.status==='fail'||r.status==='not_clean')
+        h+='<p><a class="btn" href="https://payhip.com/b/kvFrN">Get the 99¢ 16 KB Verdict — this file\'s blockers, in writing</a></p>'
+          +'<p class="small">Then, if you want to run every check yourself: the <a href="https://payhip.com/b/5R0El">$29 Self-Check tool</a> (all three layers plus targetSdk, manifest and permission findings, on your machine). Or hand it over: the <a href="https://payhip.com/b/zMmsW">full evidence audit — from $49, credited toward the fix</a>.</p>';
+      document.getElementById('f_file').value=file.name;
+      document.getElementById('f_status').value=r.status+' — '+r.headline;
+      document.getElementById('f_result').value=box.innerText;
+      show(r.status,h);
+      document.getElementById('f_result').value=box.innerText;
+    }catch(e){ show('error','<h2>That file could not be checked</h2><p>'+esc(e.message)+'</p><p>No verdict was issued — a checker that guesses about files it cannot read is worse than no checker.</p>'); }
+  }
+  drop.addEventListener('click',function(){input.click();});
+  drop.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();input.click();}});
+  input.addEventListener('change',function(){run(input.files[0]);});
+  ['dragover','dragenter'].forEach(function(t){drop.addEventListener(t,function(e){e.preventDefault();drop.classList.add('over');});});
+  ['dragleave','drop'].forEach(function(t){drop.addEventListener(t,function(e){e.preventDefault();drop.classList.remove('over');});});
+  drop.addEventListener('drop',function(e){run(e.dataTransfer.files[0]);});
+})();
+</script>
+</body></html>
