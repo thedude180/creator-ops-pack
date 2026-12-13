@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://creator-ops-pack.pages.dev/sitemap.xml
