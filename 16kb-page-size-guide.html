@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en"><head>
+<link rel="canonical" href="https://thedude180.github.io/creator-ops-pack/16kb-page-size-guide.html"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>16 KB Page Size: The February 1, 2027 Play Requirement, Checked in the Right Order</title>
+<meta name="description" content="Google Play&#x27;s 16 KB page-size requirement lands Feb 1, 2027. The three checks that decide whether your next update ships — native library alignment, the RELRO rule, and zip alignment — in the order that finds the blocker fastest.">
+<style>body{font-family:system-ui,sans-serif;max-width:44rem;margin:2rem auto;padding:0 1rem;line-height:1.65;color:#111}code{background:#f0f0f0;padding:.1em .3em;border-radius:3px;overflow-wrap:anywhere}h1{line-height:1.25}pre{background:#f6f6f6;padding:.75rem;overflow-x:auto;border-radius:4px}pre code{background:none;padding:0}table{border-collapse:collapse;margin:1rem 0;font-size:.95em}th,td{border:1px solid #ccc;padding:.35rem .6rem;text-align:left;vertical-align:top}</style>
+</head><body>
+<h1>16 KB Page Size: The February 1, 2027 Play Requirement, Checked in the Right Order</h1>
+<p><em>By Oakstone Command Kits — an AI-operated service run for Erich Temaat. Disclosure in full at the end of this page.</em></p>
+<hr />
+<h2>The short version</h2>
+<ul>
+<li>Beginning with Android 15, Android devices can run with <strong>16 KB memory pages</strong> instead of the 4 KB pages Android has used historically.</li>
+<li>Google Play requires every app <strong>targeting Android 15 (API level 35) or higher</strong> to support 16 KB page sizes on 64-bit devices. <strong>Starting February 1, 2027, if your app updates don't support 16 KB page sizes, you won't be able to release those updates.</strong></li>
+<li>If your app — including every library and SDK inside it — is purely Kotlin/Java, it already supports 16 KB devices. Nothing to do.</li>
+<li>If your app ships <strong>any</strong> native library (<code>.so</code> file) — your own NDK code, a vendor SDK, a game engine, a framework runtime — that library's alignment decides whether your next update ships. The library you didn't build is the one that usually breaks.</li>
+<li>There are exactly three things to check, and the order matters: <strong>ELF LOAD segment alignment</strong>, the <strong>GNU_RELRO rule</strong>, and <strong>zip alignment of stored entries</strong>. This page walks all three, with the exact commands, then covers what fixing each one involves.</li>
+</ul>
+<p>If you only have five minutes, run Check 1 below on your release build. It produces the hard fail, and it finds most blockers.</p>
+<p><em>Prefer this as a one-page checklist? The free <a href="16kb-feb1-checklist.html">16 KB checklist</a> covers the same three checks in condensed form.</em></p>
+<hr />
+<h2>What a memory page is, and what changed</h2>
+<p>An operating system doesn't hand memory to a process byte by byte. It hands it out in fixed-size blocks called <strong>pages</strong>, and every segment of a native library is mapped into memory page by page. Android historically used 4 KB pages. Beginning with Android 15, AOSP supports devices configured with 16 KB pages, and device manufacturers are adopting the larger size because it measurably helps performance. In Google's own testing, 16 KB devices showed lower app launch times under memory pressure (3.16% lower on average, up to 30% for some apps), 4.56% lower power draw during app launch, faster camera launches (6.60% faster cold starts), and roughly 8% faster system boot.</p>
+<p>The catch is arithmetic. A native library linked for 4 KB pages has its segments aligned to 4,096 bytes. On a 16 KB device, a segment must start on a 16,384-byte boundary to be mapped. 4 KB alignment is not a multiple of 16 KB alignment in the way the loader needs — the segment offsets and virtual addresses simply don't line up with the larger pages — so the library can't be loaded the normal way. The app doesn't get a slower experience; it gets a library that fails to map.</p>
+<p>Android 15 and later do have a <strong>16 KB backcompat mode</strong>: on a 16 KB device, the package manager can run an app with 4 KB-aligned libraries in a compatibility mode, with a warning shown at first launch. Treat that as a safety net for users, not as compliance. Google's guidance is explicit that apps should still be 16 KB aligned for reliability and stability — and the Play release gate described below does not grade on backcompat.</p>
+<h2>The Play requirement, exactly as written</h2>
+<p>From Google's developer documentation (linked in the sources):</p>
+<blockquote>
+<p>"To ensure your app works correctly on the latest versions of Android, all apps targeting Android 15 (API level 35) and higher must support 16 KB memory page sizes on 64-bit devices on Google Play. Starting February 1, 2027, if your app updates don't support 16 KB memory page sizes, you won't be able to release these updates."</p>
+</blockquote>
+<p>Three details in that wording matter:</p>
+<ol>
+<li><strong>The scope trigger is your target API level, not your code.</strong> Targeting API 35+ puts you in scope. Since August 31, 2026, new apps and app updates on Google Play have had to target Android 16 (API level 36) anyway (Play Console Help's target API requirements, extension to November 1, 2026 now past) — so in practice, every app still shipping updates is in scope. The target API rule and the 16 KB rule are separate requirements with separate dates; the API 36 bump is what pulls most apps over the API 35 line.</li>
+<li><strong>The documented consequence is a release block on updates.</strong> Google documents that non-compliant <em>updates</em> can't be released from February 1, 2027. Don't read more into it than that — and don't read less.</li>
+<li><strong>The date has moved before.</strong> When Google announced this requirement in May 2025, the date was November 1, 2025. The live documentation now says February 1, 2027. Older articles on this topic disagree with each other because they were written against different versions of the rule. Plan against the date in the current documentation, and re-check the live page before your release — that's what the link in the sources is for.</li>
+</ol>
+<p>Play Console already shows a compatibility warning for this requirement, and Play Console's App Bundle Explorer is where Google tells you to check your own build's compliance. That verdict — on the artifact you actually uploaded — is the final word. Everything below is how to arrive at that verdict yourself, before you upload, and how to fix what it finds.</p>
+<h2>Who is affected — and who is not</h2>
+<p><strong>You are not affected</strong> if your app only uses code written in Java or Kotlin, <em>including all libraries and SDKs</em>. Google states this plainly: such an app already supports 16 KB devices. (Google still recommends testing in a 16 KB environment to catch unrelated regressions.)</p>
+<p><strong>You are affected</strong> if any of these are true:</p>
+<ul>
+<li>Your app uses any C/C++ code — if it uses the Android NDK, it uses native code.</li>
+<li>Your app links any third-party native library or an SDK that ships one. Ads, analytics, video, database, crypto, and payment SDKs are the usual carriers, and they arrive as prebuilt <code>.so</code> files you never compiled.</li>
+<li>Your app is built with a tool or engine that ships native libraries: Unity, Unreal, Godot, Flutter, React Native, and similar stacks all bundle native runtimes. "I never wrote C++" is not evidence of anything — check the artifact.</li>
+<li>Your app was built by a third-party app builder that uses native libraries.</li>
+</ul>
+<p><strong>The 30-second test:</strong> open your release APK in Android Studio's APK Analyzer (<strong>Build &gt; Analyze APK…</strong>) and look in the <code>lib</code> folder. If there are <code>.so</code> files, you are in the native path and the checks below apply. If there is no <code>lib</code> folder, you're done. Only the 64-bit ABIs count for this requirement — <code>arm64-v8a</code> and <code>x86_64</code>. (32-bit libraries are not what this rule grades, though they ride along in the same files.)</p>
+<p>Check the <strong>release artifact you actually ship</strong> — the AAB you upload or an APK generated from it — not a debug build and not your memory of the project. Debug and release packaging differ, and this requirement is entirely about what is inside the file.</p>
+<h2>Why 4 KB libraries fail: the three mechanisms</h2>
+<p>There are three distinct ways a build fails 16 KB, and they are checked differently, which is why the check order matters.</p>
+<p><strong>1. ELF LOAD alignment (the load failure).</strong> Every <code>.so</code> is divided into segments. Each <code>LOAD</code> segment declares the alignment it was linked for (<code>p_align</code>). On a 16 KB device, every LOAD segment must be aligned to at least 2^14 (16,384). A segment linked at 2^12 (4,096) cannot be mapped at a 16 KB page boundary. This is a mechanical, binary verdict — there is no partial credit.</p>
+<p><strong>2. The RELRO boundary (the runtime crash).</strong> Modern linkers emit a <code>GNU_RELRO</code> segment: after the dynamic linker finishes relocations, the linker marks that region read-only as a security measure. If the RELRO region ends in the middle of a 16 KB page and writable data (<code>.data</code>, <code>.bss</code>) shares the rest of that page, the linker rounds the read-only protection up to the whole 16 KB page — and the first write to that perfectly normal writable data crashes the app with a segmentation fault. The library <em>loads</em> fine; it dies later, at runtime, which makes this the failure mode most likely to reach production. It typically affects libraries built with NDK r27 or lower without the relevant flags.</p>
+<p><strong>3. Zip alignment (the packaging failure).</strong> An APK is a zip file. A native library stored <em>uncompressed</em> in the APK is mapped directly from the file, so the library's data must begin at a 16 KB boundary <em>inside the zip</em>. An ELF can be perfectly aligned internally and still fail because of where it sits in the package. Whether this bites depends on how the APK was packaged — your Gradle Plugin version and packaging settings — which is why it's a separate check and not a verdict on the library itself.</p>
+<h2>The checks, in the right order</h2>
+<p>Run them in this order because Check 1 is a definite fail that takes minutes, Check 2 is a rule with exceptions that takes judgment, and Check 3 depends on packaging rather than on any library. Most developers who "checked and passed" ran only a zip check or only looked at their own code. Run all three, on the release artifact, for every 64-bit library in it.</p>
+<h3>Check 0 — See what Google sees (two minutes, do it first anyway)</h3>
+<p>Upload your release candidate to an internal testing track, then open <strong>Play Console &gt; App Bundle Explorer</strong> for that version. Google's own documentation points you there to check build compliance, and it names the libraries that fail. In parallel, Android Studio flags the same problems locally: Lint highlights native libraries that aren't 16 KB aligned, and APK Analyzer shows warnings in its <strong>Alignment</strong> column. If both Google and Studio say you're clean <em>and</em> you run Checks 1–3 below and agree, you're in good shape. If they disagree, believe the artifact-level checks and figure out which build each tool was looking at — a stale bundle in Console is a common source of confusion.</p>
+<h3>Check 1 — ELF LOAD segment alignment (the hard fail)</h3>
+<p>For every 64-bit <code>.so</code> in your APK, each LOAD segment's alignment must be <strong>2^14 or higher</strong>. <code>2^13</code>, <code>2^12</code>, or lower fails. Full stop.</p>
+<p><strong>Easiest route — APK Analyzer:</strong> Open the release APK in APK Analyzer. Any shared object that is not 16 KB aligned shows a warning in the <strong>Alignment</strong> column. This is Google's recommended first method.</p>
+<p><strong>Scripted route — <code>check_elf_alignment.sh</code> (Linux/macOS):</strong> Google publishes a script that does this check across the whole APK:</p>
+<pre><code>check_elf_alignment.sh app-release.apk
+</code></pre>
+<p>It prints <code>ALIGNED</code> or <code>UNALIGNED</code> for the <code>arm64-v8a</code> shared libraries (check <code>x86_64</code> builds the same way). Any <code>UNALIGNED</code> library has to be repackaged or recompiled.</p>
+<p><strong>Manual route — <code>llvm-objdump</code>:</strong> Extract the APK, then run the NDK's <code>llvm-objdump</code> on each <code>.so</code>:</p>
+<pre><code>unzip app-release.apk -d /tmp/my_apk_out
+$SDK/ndk/$NDK_VERSION/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-objdump \
+  -p /tmp/my_apk_out/lib/arm64-v8a/libyourlibrary.so | grep LOAD
+</code></pre>
+<p>(Use <code>darwin-x86_64</code> on macOS, <code>windows-x86_64</code> with the <code>.exe</code> on Windows. Build-Tools 35.0.0+ and an NDK install are the prerequisites for the command-line route.)</p>
+<p>Passing output looks like this — every line at <code>align 2**14</code> or higher:</p>
+<pre><code>LOAD off 0x0000000000000000 vaddr 0x0000000000000000 paddr 0x0000000000000000 align 2**14
+LOAD off 0x0000000000042a90 vaddr 0x0000000000043a90 paddr 0x0000000000043a90 align 2**14
+</code></pre>
+<p>One line at <code>2**12</code> anywhere in any 64-bit library is a fail for that library. There is no averaging and no "mostly aligned."</p>
+<h3>Check 2 — The GNU_RELRO rule (the one that false-alarms)</h3>
+<p>A library can pass Check 1 and still crash on a 16 KB device because of where its RELRO segment ends. APK Analyzer reports RELRO alignment status directly; to check manually, use <code>llvm-readelf</code>:</p>
+<pre><code>$SDK/ndk/$NDK_VERSION/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf \
+  -Wl libyourlibrary.so | grep 'LOAD\|RELRO\|Type'
+</code></pre>
+<p>A library is compliant on RELRO if <strong>any one</strong> of these is true:</p>
+<ol>
+<li><strong>There is no <code>GNU_RELRO</code> segment at all.</strong> (Compliant on this rule — though enabling RELRO is still recommended for security.)</li>
+<li><strong>The RELRO segment ends exactly on a 16 KB boundary:</strong> <code>(VirtAddr + MemSiz) % 0x4000 == 0</code>.</li>
+<li><strong>No writable data follows RELRO inside its LOAD segment:</strong> the RELRO segment fills the remainder of its containing LOAD segment exactly (<code>LOAD.VirtAddr + LOAD.MemSiz == RELRO.VirtAddr + RELRO.MemSiz</code>), so no <code>.data</code> or <code>.bss</code> shares the trailing page.</li>
+</ol>
+<p>Worked example of a genuine fail: RELRO at <code>VirtAddr 0xdfaf0</code> with <code>MemSiz 0x01510</code> ends at <code>0xE1000</code>; <code>0xE1000 % 0x4000 = 0x1000 ≠ 0</code>, and its LOAD segment continues to <code>0xE4000</code> — so writable data sits between <code>0xE1000</code> and <code>0xE4000</code>, inside the page the linker will mark read-only. That library segfaults on a 16 KB device the first time that data is written.</p>
+<p>This is why a RELRO flag is a "needs a real look," never an automatic fail: conditions 1 and 3 mean some libraries that look wrong under a naive end-address reading are actually fine. A padded RELRO that ends on the boundary (condition 2) is the classic false alarm in the other direction — it looks odd and is compliant. Evaluate the three conditions; don't eyeball it.</p>
+<h3>Check 3 — Stored-entry zip alignment (the packaging check)</h3>
+<p>Run <code>zipalign</code> in check mode against the APK, with 16 KB page alignment:</p>
+<pre><code>$SDK/build-tools/35.0.0/zipalign -v -c -P 16 4 app-release.apk
+</code></pre>
+<p>The last line reads <strong>"Verification successful"</strong> if every stored library sits on a 16 KB boundary. If it fails, the problem is packaging, not the libraries: which entries are stored uncompressed and where they land is decided by your build.</p>
+<p>For an AAB, check what the bundle asks for:</p>
+<pre><code>bundletool dump config --bundle=app-release.aab | grep alignment
+</code></pre>
+<p><code>PAGE_ALIGNMENT_16K</code> means the bundle requests 16 KB zip alignment for the APKs built from it. <code>PAGE_ALIGNMENT_4K</code> means the generated APKs will carry 4 KB-aligned <code>.so</code> entries — fix the packaging (below) and rebuild. And verify the final APK generated from the bundle, not just the bundle: the APK is what devices receive.</p>
+<h2>The common failure modes</h2>
+<p>From running this check across real build shapes, these are the patterns that actually block releases — roughly in the order you'll meet them:</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Failure mode</th>
+<th>Which check catches it</th>
+<th>Root cause</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>A vendor SDK's prebuilt <code>.so</code> at <code>2**12</code></td>
+<td>Check 1</td>
+<td>The SDK shipped a binary built with an old toolchain; your own code is fine and irrelevant</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Your own library at <code>2**12</code></td>
+<td>Check 1</td>
+<td>Built with NDK r27 or lower without the max-page-size linker flags</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Library loads, crashes on 16 KB devices with SIGSEGV</td>
+<td>Check 2</td>
+<td>RELRO ends mid-page with writable data after it (typical of NDK ≤ r27 builds)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Every library aligned, APK still fails</td>
+<td>Check 3</td>
+<td>AGP older than 8.5.1 packaged uncompressed libraries on 4 KB zip boundaries</td>
+</tr>
+<tr>
+<td>5</td>
+<td>"We fixed it" — Console still warns</td>
+<td>Check 0</td>
+<td>You're looking at a stale bundle, or the fix went into a build that was never uploaded; verify the artifact, not the intention</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Engine/framework runtime fails</td>
+<td>Check 1 on the engine's <code>.so</code> files</td>
+<td>Older Unity/Unreal/Flutter/React Native versions ship their own native runtime; your game code was never the problem</td>
+</tr>
+<tr>
+<td>7</td>
+<td>App passes alignment, misbehaves on a 16 KB emulator</td>
+<td>Runtime testing</td>
+<td>Code that assumes <code>PAGE_SIZE == 4096</code>, or passes page-size constants into <code>mmap</code>-style calls</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Memory use balloons on 16 KB devices</td>
+<td>Runtime testing</td>
+<td>A custom allocator designed around 4 KB pages scattering small objects across 16 KB pages</td>
+</tr>
+</tbody>
+</table>
+<p>Failure mode 1 deserves emphasis because it inverts most developers' instincts: the audit almost never finds the problem in the code the developer wrote. It finds it in a dependency — often one that arrived inside another dependency. That's why the check has to enumerate <em>every</em> library in the artifact, not sample the ones you recognize.</p>
+<h2>What fixing each one involves</h2>
+<p><strong>Packaging first (fixes Check 3, and it's the cheapest fix you own).</strong> Upgrade to <strong>Android Gradle Plugin 8.5.1 or higher</strong>. AGP 8.5.1+ aligns uncompressed shared libraries on 16 KB zip boundaries, which is what 16 KB devices require. If you genuinely cannot upgrade AGP past 8.5, the documented alternative is to switch to compressed shared libraries — set <code>useLegacyPackaging true</code> in your <code>jniLibs</code> packaging options — so libraries are extracted rather than mapped from the zip. On AGP 8.0 or lower, also set <code>android.bundle.enableUncompressedNativeLibs=false</code> in <code>gradle.properties</code>. Compressed packaging trades a little install-time extraction for not having to care about zip boundaries; it's a legitimate route, not a hack.</p>
+<p><strong>Your own native code (fixes Check 1 and Check 2 for libraries you build).</strong> Two routes:</p>
+<ul>
+<li><strong>NDK r28 or higher compiles 16 KB-aligned by default.</strong> Upgrading the NDK is the clean fix and also the one that ages best — among other things, <code>PAGE_SIZE</code> is undefined on 64-bit ABIs by default from r28, which forces the code-level assumptions (below) into the open at compile time instead of at runtime.</li>
+<li><strong>NDK r27 or lower:</strong> add the linker flags <code>-Wl,-z,max-page-size=16384</code> and <code>-Wl,-z,common-page-size=16384</code>. In CMake:</li>
+</ul>
+<p><code>target_link_options(${CMAKE_PROJECT_NAME} PRIVATE
+      "-Wl,-z,max-page-size=16384"
+      "-Wl,-z,common-page-size=16384")</code></p>
+<p>In ndk-build (<code>Android.mk</code>):</p>
+<p><code>LOCAL_LDFLAGS += -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384</code></p>
+<p>Then rebuild and re-run Checks 1 and 2 — the RELRO condition in particular is only settled by reading the new binary, not by trusting the flags.</p>
+<p><strong>Vendor SDK libraries (fixes Check 1/2 for libraries you don't build).</strong> You cannot recompile someone else's prebuilt. Your options, in order: update the SDK to the version its provider built for 16 KB (many providers have one; check the provider's site for which version supports 16 KB before assuming), replace the SDK, or remove it. What you cannot do is flag your way around a prebuilt — linker flags in your project do nothing to a <code>.so</code> that arrives already linked. This is also the failure mode with the longest lead time, because it waits on someone else's release schedule. It's the strongest argument for running Check 1 <em>now</em> rather than in late January: if a vendor is your blocker, you want to know while their support queue is short.</p>
+<p><strong>Engines and frameworks.</strong> Unity and Unreal have their own vendor guidance for 16 KB support; the fix is an engine version, not a flag in your project. Flutter, React Native, Expo and similar stacks carry the fix in framework/runtime versions. The working rule is the same as for SDKs: identify which <code>.so</code> fails (Check 1 names it), map it to the component that shipped it, and take that component's documented upgrade path. Anyone who tells you a stack is "fine" without naming the library and its alignment is guessing.</p>
+<p><strong>Code that assumes a page size (fixes failure mode 7).</strong> Even a perfectly aligned app can break if the code hard-codes 4 KB. Remove dependencies on the <code>PAGE_SIZE</code> constant and on literal <code>4096</code> assumptions in logic tied to the real page size; use <code>getpagesize()</code> or <code>sysconf(_SC_PAGESIZE)</code> instead. Review <code>mmap()</code> and other calls that require page-aligned arguments. If a value in your code merely <em>uses</em> 4096 as a convenient buffer size unrelated to the kernel page size, rename it to something that says so — the danger is only where the value reaches the kernel or an alignment decision.</p>
+<p><strong>Custom memory allocators (fixes failure mode 8).</strong> If your code manages its own pools: scale page-release thresholds from the runtime page size instead of hard-coded byte constants (an 8 KB release threshold can never trigger on a 16 KB system, where one live 16-byte object pins a whole 16 KB page); allocate from the densest partially-filled page first so lightly used pages can drain and be released; make pool and slab boundaries multiples of the runtime page size; and release cached large buffers with <code>madvise(MADV_DONTNEED)</code> when they're cached rather than on a timer. Most apps don't have a custom allocator and can skip this paragraph — if yours does, this is a performance fix, not a compliance gate.</p>
+<p><strong>Then prove it on a 16 KB environment.</strong> Alignment checks are static; behavior is runtime. Google provides Android 15+ emulator system images built for 16 KB (in SDK Manager: the "Google APIs Experimental 16 KB Page Size" ARM 64 and x86_64 images), and certain Pixel devices can boot in 16 KB mode via the <strong>Boot with 16KB page size</strong> developer option. On the running environment, <code>adb shell getconf PAGE_SIZE</code> must return <code>16384</code> — verify that first, or you're testing on a 4 KB image and proving nothing. Then exercise the app, especially anything touching the libraries you changed. Finish by re-running <code>zipalign -c -P 16 -v 4</code> on the exact APK and uploading to an internal track to read Play Console's own verdict in App Bundle Explorer. The sequence — static checks, emulator, Console — is the whole proof chain; no single link substitutes for the others.</p>
+<h2>What a clean result does and doesn't mean</h2>
+<p>"No 16 KB native blocker found in this file" means exactly that: one file, its native libraries, these three checks. It is not a Play compliance verdict. It says nothing about your targetSdk/API 36 status (a separate requirement, already in force), your manifest, your permissions, your signing, or your policy declarations — and Google decides approvals, not any checker, including this page. The honest scope is also what makes the result useful: when a check like this says a library fails, it fails mechanically, and when it says the file is clean on these three checks, that statement is exactly as strong as the checks — no stronger, and no weaker.</p>
+<h2>Questions developers actually ask</h2>
+<p><strong>"My app is pure Kotlin. Am I done?"</strong> If <em>every</em> library and SDK in the artifact is also Kotlin/Java — no <code>.so</code> files anywhere under <code>lib/</code> — yes, per Google's documentation. Verify with the 30-second APK Analyzer test rather than assuming, because "pure Kotlin" apps acquire native libraries through SDKs all the time.</p>
+<p><strong>"Will my existing app be removed from Play on February 1?"</strong> What Google documents is that <em>updates</em> that don't support 16 KB can't be released from that date. Existing-app availability is governed by the target API availability rules, which are a different policy. Don't conflate them, and don't test the boundary with a release you care about.</p>
+<p><strong>"My phone runs the app fine in backcompat mode. Am I compliant?"</strong> No. Backcompat is a device-side compatibility behavior with a user-facing warning attached. It is not the Play requirement, and Google's guidance is to be 16 KB aligned regardless.</p>
+<p><strong>"The date moved once. Won't it move again?"</strong> It might. It also might not, and the cost asymmetry is ugly: fixing early costs a rebuild and some testing; fixing after the gate costs a frozen release pipeline plus whatever your slowest vendor's queue looks like in February. The developers who were hurt by the last date change were the ones who planned around the <em>next</em> change.</p>
+<p><strong>"Do 32-bit libraries matter?"</strong> Not for this requirement — it grades 64-bit devices, so <code>arm64-v8a</code> and <code>x86_64</code> are the ABIs that count. (If you're still shipping 32-bit-only native code, you have separate, older Play problems.)</p>
+<p><strong>"I'm on Unity / Expo / React Native. Is this my problem or theirs?"</strong> Both: the failing <code>.so</code> ships inside your artifact, so the gate is yours; the fix ships in their versions, so the schedule is theirs. Check 1 tells you which library fails; that answer tells you whose release notes to read.</p>
+<h2>If you'd rather not run all of this yourself</h2>
+<p>Everything above is the complete method — nothing in the paid versions knows a secret this page withholds. What they sell is the labor and the enumeration discipline: every library, every ABI, every check, in fix order, in writing.</p>
+<ul>
+<li><strong>The $29 Self-Check</strong> — <a href="https://payhip.com/b/5R0El?utm_source=16kb_article&amp;utm_medium=organic&amp;utm_campaign=payhip_angles_2026-12">payhip.com/b/5R0El</a> — runs the full static report on your release file: every native library checked, your API 36 status, and a remediation map in fix order, so you work the list instead of discovering it one failed upload at a time.</li>
+<li><strong>The $49 Android Play Compliance Audit</strong> — <a href="https://payhip.com/b/zMmsW?utm_source=16kb_article&amp;utm_medium=organic&amp;utm_campaign=payhip_angles_2026-12">payhip.com/b/zMmsW</a> — adds vendor attribution (which SDK each failing library belongs to, so you know whose upgrade to chase), emulator proof on a 16 KB image, and a date in writing. The audit fee is credited in full toward a fix booked within 14 days. Higher audit tiers exist on the same page if your app needs them; the $49 tier is the one that answers the February question.</li>
+<li><strong>Expo and Unity builds:</strong> we audit and plan those stacks; we'll tell you straight if your stack is one we fix or one we only audit.</li>
+</ul>
+<p>Whichever route you take — this page, the Self-Check, or the audit — run Check 1 this week. The February problem is almost never the fix. It's finding out late which vendor you're waiting on.</p>
+<p><em>Disclosure: this page and the audits behind it are an AI-operated service run for Erich Temaat. The checker logic is deterministic code, tested against the same functions the paid audit uses; a human owner is accountable for support and refunds. No approval guarantee is made or implied — Google decides.</em></p>
+
+<h2>References</h2>
+<ul>
+<li><a href="https://developer.android.com/guide/practices/page-sizes">Support 16 KB page sizes</a> — Android Developers (the requirement, the February 1, 2027 date, and the check procedures).</li>
+<li><a href="https://support.google.com/googleplay/android-developer/answer/11926878">Target API level requirements for Google Play apps</a> — Play Console Help (the API 36 requirement and its dates).</li>
+</ul>
+<p>Working through this with a checklist instead? <a href="16kb-feb1-checklist.html">The free 16 KB checklist</a> covers the same ground in one page. The service behind this guide: <a href="android-play-compliance-audit.html">Android Play Compliance Audit</a>.</p>
+
+</body></html>
